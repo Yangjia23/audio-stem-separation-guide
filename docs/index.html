@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Audio Stem Separation &amp; FFmpeg Instrumental Mixing Reference (Demucs htdemucs)</title>
+  <meta name="description" content="Open technical benchmarks for hybrid GPU Demucs htdemucs vocal separation, FFmpeg true instrumental stem mixing, and client-side Web Audio BPM and musical key detection." />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 860px; margin: 2.5rem auto; padding: 0 1.25rem; line-height: 1.65; color: #111827; }
+    h1, h2 { color: #0f172a; line-height: 1.3; }
+    table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.95rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.6rem 0.75rem; text-align: left; }
+    th { background: #f8fafc; }
+    code, pre { background: #f1f5f9; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    code { padding: 0.15rem 0.35rem; font-size: 0.9em; }
+    pre { padding: 0.9rem 1rem; overflow-x: auto; }
+    a { color: #2563eb; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <h1>AI Audio Stem Separation &amp; FFmpeg Instrumental Mixing Reference</h1>
+  <p>Practical engineering notes and command-line recipes from building <a href="https://duostem.app/">Duostem</a> (<a href="https://duostem.app/">https://duostem.app/</a>)—comparing dedicated GPU Hybrid Transformer Demucs (<code>htdemucs</code>) separation against client-side Web Audio DSP analysis across desktop and mobile browsers.</p>
+
+  <h2>1. Server-Side GPU Demucs vs. Client-Side Browser DSP</h2>
+  <table>
+    <thead>
+      <tr><th>Audio Task</th><th>Optimal Runtime</th><th>Typical Latency (3.5-min Stereo Track)</th><th>Live Reference Tool</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>2-Stem Vocal &amp; True Instrumental Isolation</td>
+        <td>Temporary GPU Worker (<code>htdemucs</code> + FFmpeg)</td>
+        <td>30–60 s</td>
+        <td><a href="https://duostem.app/">Duostem AI Vocal Remover</a></td>
+      </tr>
+      <tr>
+        <td>4-Stem Separation (Vocals / Drums / Bass / Other)</td>
+        <td>Temporary GPU Worker + Synced Multi-Track Mixer</td>
+        <td>35–65 s</td>
+        <td><a href="https://duostem.app/stem-splitter">4-stem vocals, drums, bass, and other splitter</a></td>
+      </tr>
+      <tr>
+        <td>Karaoke Backing Track Export</td>
+        <td>True Mixed Instrumental (<code>drums + bass + other</code>)</td>
+        <td>30–60 s</td>
+        <td><a href="https://duostem.app/karaoke-maker">online AI karaoke backing track maker</a></td>
+      </tr>
+      <tr>
+        <td>Tempo (Main / Half / Double BPM) Detection</td>
+        <td>100% Client-Side Browser Web Audio API</td>
+        <td>&lt; 2 s (0 uploads)</td>
+        <td><a href="https://duostem.app/bpm-finder">in-browser Web Audio BPM finder</a></td>
+      </tr>
+      <tr>
+        <td>Musical Key &amp; Camelot Wheel Analysis</td>
+        <td>100% Client-Side Browser Chroma DSP</td>
+        <td>&lt; 2 s (0 uploads)</td>
+        <td><a href="https://duostem.app/song-key-finder">musical key and Camelot wheel detector</a></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2. Reproducible FFmpeg True Instrumental Mix Recipe</h2>
+  <p>Many basic splitters return only the residual <code>other.wav</code> stem as a backing track, dropping the rhythm section. To reconstruct a phase-aligned karaoke instrumental from 4-stem <code>htdemucs</code> outputs without clipping:</p>
+  <pre><code>ffmpeg -i drums.wav -i bass.wav -i other.wav \
+  -filter_complex "[0:a][1:a][2:a]amix=inputs=3:normalize=0,alimiter=limit=0.98" \
+  -c:a libmp3lame -b:a 320k instrumental_320k.mp3</code></pre>
+
+  <p>Source code &amp; benchmarks: <a href="https://github.com/Yangjia23/audio-stem-separation-guide">Yangjia23/audio-stem-separation-guide</a> · MIT License.</p>
+</body>
+</html>
